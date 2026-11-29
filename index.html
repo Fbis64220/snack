@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snack, 40 sujets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: un fil vertical immersif, direct, ludique mais exact.
+   IDEA: un fil de Reels où chaque écran est une carte-savoir à avaler en 20 secondes.
+   PICTURE: la carte plein écran elle-même, en aplat de couleur de la famille du sujet.
+   COLOUR and TYPE: aplats profonds par famille, chrome noir, accent jaune; Archivo 800 + Inter.
+   LAYOUT: plein écran, rail d'actions à droite, filtres en haut, barre d'onglets en bas. */
+:root{color-scheme:dark;--nav:62px;--bg:#0c0c0e;--ink:#f6f6f4;--mut:#a3a3a8;--line:#26262b;--acc:#ffd43b}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#app{position:relative;max-width:480px;height:100dvh;margin:0 auto;background:var(--bg);overflow:hidden}
+.view{position:absolute;inset:0 0 var(--nav) 0;display:none}
+.view.on{display:block}
+#feed{height:100%;overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain}
+#feed::-webkit-scrollbar{display:none}
+.top{position:absolute;top:0;left:0;right:0;z-index:5;padding:12px 0 18px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;justify-content:space-between;align-items:center;padding:0 16px 10px}
+.logo{font:800 24px/1 Archivo,sans-serif;letter-spacing:-.5px}
+.logo i{color:var(--acc);font-style:normal}
+.st{font-size:13px;font-weight:600;background:rgba(0,0,0,.35);padding:5px 11px;border-radius:99px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.3);padding:7px 13px;border-radius:99px;font-size:13px;font-weight:600;min-height:34px}
+.chip.on{background:#fff;color:#000;border-color:#fff}
+.card{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:108px 78px 56px 22px;overflow:hidden;user-select:none;background:var(--c)}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 60% at 85% 8%,rgba(255,255,255,.18),transparent 60%),radial-gradient(80% 60% at 0% 100%,rgba(0,0,0,.35),transparent 70%);pointer-events:none}
+.card>*{position:relative}
+.pill{align-self:flex-start;font-size:12px;font-weight:700;background:rgba(0,0,0,.28);padding:6px 11px;border-radius:99px}
+.ttl{font-size:15px;font-weight:700;opacity:.92}
+.ttl b{opacity:.6;font-weight:700}
+.hook{font:800 clamp(24px,6.6vw,30px)/1.15 Archivo,sans-serif;letter-spacing:-.3px;text-wrap:balance}
+.hook.sm{font-size:clamp(20px,5.6vw,24px)}
+.txt{font-size:16.5px;line-height:1.5}
+.txt.lg{font-size:18.5px;line-height:1.5;font-weight:500}
+.foot{position:absolute;left:22px;bottom:20px;font-size:13px;font-weight:600;opacity:.8}
+.rail{position:absolute;right:12px;bottom:64px;display:flex;flex-direction:column;gap:22px;align-items:center}
+.rb{width:50px;height:50px;border-radius:50%;border:0;background:rgba(0,0,0,.28);display:grid;place-items:center;position:relative}
+.rb svg{width:26px;height:26px}
+.rb span{position:absolute;bottom:-17px;font-size:10.5px;font-weight:600;white-space:nowrap}
+.rb.like.on{color:#ff6b81}.rb.save.on{color:var(--acc)}
+.rb.on svg{fill:currentColor}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{text-align:left;font-size:16px;font-weight:600;background:rgba(255,255,255,.14);border:1.5px solid rgba(255,255,255,.35);padding:13px 14px;border-radius:14px;min-height:48px}
+.opt.good{background:#2b8a3e;border-color:#b2f2bb}
+.opt.bad{background:#c92a2a;border-color:#ffc9c9}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.good):not(.bad){opacity:.5}
+.expl{font-size:15.5px;line-height:1.45}
+.expl:empty{display:none}
+.cta{align-self:flex-start;background:#fff;color:#000;border:0;border-radius:99px;padding:12px 18px;font-weight:700;min-height:44px}
+.recap{display:flex;flex-wrap:wrap;gap:6px}
+.recap span{background:rgba(255,255,255,.14);padding:5px 10px;border-radius:99px;font-size:13px}
+.burst{position:absolute;left:50%;top:48%;width:120px;height:120px;margin:-60px 0 0 -60px;color:#ff6b81;opacity:0;pointer-events:none;z-index:4}
+.burst svg{width:100%;height:100%;fill:currentColor}
+.burst.go{animation:burst .8s ease-out}
+@keyframes burst{0%{transform:scale(0);opacity:0}25%{transform:scale(1.15);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:translateY(-50px) scale(.9);opacity:0}}
+.hint{position:absolute;bottom:22px;left:0;right:0;text-align:center;font-size:13px;opacity:.75;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+nav{position:absolute;left:0;right:0;bottom:0;height:var(--nav);display:flex;background:var(--bg);border-top:1px solid var(--line);z-index:10}
+nav button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--mut)}
+nav button svg{width:23px;height:23px}
+nav button.on{color:var(--ink)}
+.page{height:100%;overflow-y:auto;padding:22px 16px 40px}
+.page h1{font:800 30px/1.1 Archivo,sans-serif;margin-bottom:6px}
+.page .sub{color:var(--mut);font-size:15px;margin-bottom:20px}
+.grp{margin:22px 0 8px;font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--mut)}
+.grp i{width:12px;height:12px;border-radius:4px;background:var(--c)}
+.row{width:100%;display:flex;align-items:center;gap:12px;background:#151518;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;text-align:left;min-height:52px}
+.row .n{font:800 15px Archivo,sans-serif;color:var(--mut);width:28px}
+.row .nm{flex:1;font-weight:600;font-size:15px}
+.row .sn{display:block;font-weight:400;font-size:13.5px;color:var(--mut);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.dots{display:flex;gap:4px}
+.dots i{width:7px;height:7px;border-radius:50%;background:#3a3a40}
+.dots i.f{background:var(--c)}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:#151518;border:1px solid var(--line);border-radius:16px;padding:16px}
+.tile b{display:block;font:800 clamp(28px,8vw,36px)/1 Archivo,sans-serif;margin-bottom:6px}
+.tile span{font-size:13.5px;color:var(--mut)}
+.tile.w{grid-column:1/-1;background:var(--acc);color:#000;border:0}
+.tile.w span{color:#333}
+.bar{height:8px;background:#26262b;border-radius:9px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.ghost{margin-top:28px;background:none;border:1px solid var(--line);color:var(--mut);border-radius:12px;padding:12px 16px;min-height:44px}
+.empty{color:var(--mut);text-align:center;padding:60px 20px;font-size:15px}
+.sheet{position:absolute;inset:0;z-index:20;display:none}
+.sheet.on{display:block}
+.bd{position:absolute;inset:0;background:rgba(0,0,0,.6)}
+.pn{position:absolute;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;background:#141417;border-radius:22px 22px 0 0;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sh-h{background:var(--c);padding:22px 20px 20px;position:relative}
+.sh-h .x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.3);font-size:20px}
+.sh-h small{font-size:13px;font-weight:600;opacity:.85}
+.sh-h h2{font:800 26px/1.15 Archivo,sans-serif;margin:6px 50px 10px 0}
+.sh-h p{font-size:16px;font-weight:500}
+.sec{padding:18px 20px;border-bottom:1px solid var(--line)}
+.sec h3{font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:6px}
+.sec p{font-size:16px}
+details summary{cursor:pointer;color:var(--acc);font-weight:600;margin-top:8px;min-height:32px}
+@media (prefers-reduced-motion:reduce){.burst.go,.hint,.pn{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section class="view on" id="v-feed">
+    <div class="top">
+      <div class="brand"><div class="logo">snack<i>.</i></div><div class="st" id="st"></div></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="feed"></div>
+  </section>
+  <section class="view" id="v-themes"><div class="page" id="p-themes"></div></section>
+  <section class="view" id="v-saved"><div class="page" id="p-saved"></div></section>
+  <section class="view" id="v-me"><div class="page" id="p-me"></div></section>
+  <nav id="nav">
+    <button class="on" data-v="feed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Fil</button>
+    <button data-v="themes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M16.2 7.8l-2.1 6.3-6.3 2.1 2.1-6.3z"/></svg>Thèmes</button>
+    <button data-v="saved"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>Enregistrés</button>
+    <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>Moi</button>
+  </nav>
+  <div class="sheet" id="sheet"><div class="bd" data-close="1"></div><div class="pn" id="pn"></div></div>
+</div>
+<script>
+{
+const CATS={
+ biais:{n:"Biais",c:"#b3261e"},
+ memoire:{n:"Mémoire",c:"#1f4fd1"},
+ decision:{n:"Volonté & motivation",c:"#c8480e"},
+ comportement:{n:"Conditionnement",c:"#0b7a75"},
+ social:{n:"Social",c:"#a3195f"},
+ cerveau:{n:"Cerveau & corps",c:"#2b7a3e"},
+ conscience:{n:"Attention & conscience",c:"#2e3138"}
+};
+const T=[
+{id:1,c:"memoire",n:"La métacognition",
+h:"Penser à ta façon de penser. Le superpouvoir des bons apprenants.",
+d:"La métacognition, c'est savoir ce que tu sais, ce que tu ne sais pas, et comment tu apprends. Le terme vient du psychologue John Flavell, dans les années 1970.",
+e:"Tu relis un chapitre, tout te semble clair. On te pose une question : le vide. Ton jugement de maîtrise était faux. On appelle ça l'illusion de compétence.",
+a:"Avant de fermer un cours, demande-toi : est-ce que je pourrais l'expliquer sans notes ? Si non, tu ne le sais pas encore.",
+q:["Quel signal montre le mieux que tu maîtrises un sujet ?",["Il te paraît familier en relisant","Tu peux l'expliquer sans support","Tu as surligné les passages clés"],1,"La familiarité trompe. Restituer sans support est le vrai test."]},
+{id:2,c:"cerveau",n:"La neuroplasticité",
+h:"Ton cerveau se recâble selon ce que tu pratiques.",
+d:"La neuroplasticité, c'est la capacité du cerveau à modifier ses connexions selon l'usage. Les circuits utilisés se renforcent, les autres s'affaiblissent. Elle dure toute la vie, plus vigoureuse chez l'enfant.",
+e:"Une étude de 2000 (Eleanor Maguire, Londres) a trouvé un hippocampe postérieur plus volumineux chez les chauffeurs de taxi, qui mémorisent des milliers de rues. Cette zone est impliquée dans la navigation spatiale.",
+a:"La répétition sculpte. Ce que tu fais tous les jours, scroller compris, devient plus facile à refaire. Choisis ce que tu entraînes.",
+q:["Qu'est-ce qui renforce une connexion neuronale ?",["Son utilisation répétée","L'âge","Le repos complet"],0,"« Neurons that fire together wire together » : c'est le résumé de la règle de Hebb."]},
+{id:3,c:"biais",n:"Le biais de confirmation",
+h:"Tu ne cherches pas la vérité. Tu cherches à avoir raison.",
+d:"Tendance à chercher, retenir et interpréter les infos qui confirment ce que tu crois déjà. Et à ignorer le reste.",
+e:"Test de Wason (1960) : on donne la suite 2-4-6, il faut deviner la règle. La plupart testent 8-10-12, 20-22-24, des suites qui confirment leur idée « pairs +2 ». Peu testent une suite qui pourrait la réfuter. La règle était juste : nombres croissants.",
+a:"Pour une décision importante, cherche activement le meilleur argument contre ton idée. Formule-le à voix haute.",
+q:["Dans le test 2-4-6, quelle stratégie trouve la règle le plus vite ?",["Tester des suites qui confirment ton idée","Tester des suites qui pourraient l'infirmer","Demander l'avis du groupe"],1,"Seul un test qui peut échouer t'apprend quelque chose."]},
+{id:4,c:"biais",n:"La dissonance cognitive",
+h:"Quand tes actes contredisent tes idées, ce sont souvent tes idées qui plient.",
+d:"Inconfort ressenti quand on tient deux idées incompatibles, ou quand un acte contredit une croyance. Pour le réduire, on change souvent la croyance plutôt que le comportement. Théorie de Leon Festinger (1957).",
+e:"Festinger et Carlsmith (1959) : des étudiants font une tâche ennuyeuse, puis doivent dire au suivant qu'elle était passionnante. Payés 1 dollar, ils jugent ensuite la tâche plus intéressante que ceux payés 20 dollars. Sans bonne excuse, ils ont ajusté leur opinion.",
+a:"Quand tu défends un choix avec trop d'énergie, demande-toi : je justifie ou j'évalue ?",
+q:["Qui a jugé la tâche ennuyeuse plus intéressante ?",["Ceux payés 20 $","Ceux payés 1 $","Aucune différence"],1,"Avec 1 $, pas de justification externe. Il fallait changer d'avis pour réduire la dissonance."]},
+{id:5,c:"biais",n:"L'effet Dunning-Kruger",
+h:"Moins tu en sais, plus c'est facile de te croire bon.",
+d:"Effet décrit par Dunning et Kruger (1999) : les moins compétents sur une tâche surestiment nettement leur niveau. Il faut de la compétence pour voir ses propres erreurs.",
+e:"Dans l'étude originale, les participants du quart le plus faible en logique se plaçaient au-dessus de la moyenne. Les meilleurs, eux, avaient tendance à se sous-estimer un peu.",
+a:"Attention au mythe : la fameuse courbe du « mont Stupide » n'est pas dans l'étude. Une partie de l'effet est aussi débattue comme artefact statistique. Garde l'idée simple : juger son niveau demande déjà du niveau.",
+q:["Pourquoi les débutants se surestiment-ils ?",["Ils sont arrogants","Repérer ses erreurs demande la compétence qu'ils n'ont pas encore","Ils manquent de confiance"],1,"Double peine : le manque de compétence cache aussi le manque de compétence."]},
+{id:6,c:"biais",n:"L'aversion à la perte",
+h:"Perdre 100 € fait plus mal que gagner 100 € ne fait plaisir.",
+d:"Concept de Kahneman et Tversky (théorie des perspectives, 1979). Dans nos choix, une perte pèse environ deux fois plus qu'un gain équivalent. Le ratio exact varie selon les études.",
+e:"Beaucoup refusent un pile ou face où l'on perd 100 € ou gagne 150 €, malgré une espérance positive. C'est aussi pour ça qu'on garde trop longtemps un placement en baisse : vendre rend la perte réelle.",
+a:"Reformule le choix : « Si je n'avais pas déjà ça, est-ce que je l'achèterais aujourd'hui ? »",
+q:["Pile tu perds 100 €, face tu gagnes 150 €. Que choisissent la plupart des gens ?",["Ils acceptent","Ils refusent","Ils veulent miser plus"],1,"La perte possible pèse plus lourd que le gain, même avec une espérance positive."]},
+{id:7,c:"biais",n:"Le biais d'ancrage",
+h:"Le premier chiffre que tu entends contamine ton jugement.",
+d:"Une valeur initiale, même arbitraire, sert de point de départ et tire les estimations vers elle. Décrit par Tversky et Kahneman (1974).",
+e:"Ils font tourner une roue truquée qui tombe sur 10 ou 65, puis demandent le pourcentage de pays africains à l'ONU. Estimation médiane : 25 % après 10, 45 % après 65. Un chiffre sans lien a déplacé la réponse.",
+a:"En négociation, celui qui annonce le premier chiffre pose l'ancre. Prépare ta fourchette avant d'entendre la leur.",
+q:["Pourquoi le prix barré d'une promo marche-t-il ?",["Il ancre ta perception de la valeur","Il est obligatoire","Il est toujours exact"],0,"Le prix barré sert d'ancre : le prix réel paraît bas par comparaison."]},
+{id:8,c:"biais",n:"Le biais du survivant",
+h:"Tu n'entends parler que de ceux qui ont réussi. Les autres ont disparu des données.",
+d:"Erreur qui consiste à conclure à partir des seuls cas qui ont « survécu » à une sélection, en oubliant les échecs invisibles.",
+e:"Seconde Guerre mondiale. Le statisticien Abraham Wald étudie les impacts sur les avions revenus de mission. Réflexe : blinder les zones criblées. Son conseil : blinder les zones intactes. Les avions touchés là ne revenaient pas.",
+a:"Devant un « j'ai tout plaqué et j'ai réussi », demande : combien ont fait pareil et ont échoué ?",
+q:["Où Wald recommandait-il d'ajouter du blindage ?",["Là où les avions revenus avaient le plus d'impacts","Là où ils n'en avaient pas","Partout pareil"],1,"Les zones intactes sur les survivants sont celles qui abattaient les autres."]},
+{id:9,c:"biais",n:"L'effet de halo",
+h:"Une seule qualité visible colore tout le reste.",
+d:"Une impression positive sur un trait (apparence, charisme, prestige) déborde sur le jugement des autres traits. Nommé par Edward Thorndike en 1920, à partir de notations d'officiers.",
+e:"Un candidat bien habillé et à l'aise à l'oral paraît aussi plus compétent techniquement, sans preuve. L'inverse existe : un défaut visible fait tout dévaluer. C'est l'effet de corne.",
+a:"En recrutement ou en évaluation, note chaque critère séparément avant de te faire une impression globale.",
+q:["Quel est l'inverse de l'effet de halo ?",["L'effet de corne","L'effet placebo","L'effet spectateur"],0,"L'effet de corne : un trait négatif plombe le jugement global."]},
+{id:10,c:"cerveau",n:"L'effet placebo",
+h:"Une pilule de sucre peut soulager. Parce que tu y crois.",
+d:"Amélioration après un traitement sans principe actif, liée aux attentes et au contexte du soin. L'effet est surtout net sur les symptômes ressentis : douleur, nausée, fatigue.",
+e:"Le contexte compte. Dans une étude, une pilule présentée comme chère soulageait plus qu'une pilule présentée comme bon marché. Il existe même des placebos « ouverts », où le patient sait que c'est du sucre, avec certains effets mesurés.",
+a:"Le placebo ne guérit pas une infection ni une tumeur. Il module la perception. Ne remplace jamais un traitement par une croyance.",
+q:["Sur quoi le placebo agit-il le plus clairement ?",["Les infections","Les symptômes ressentis comme la douleur","Les fractures"],1,"Ses effets les plus solides portent sur la perception : douleur, nausée, fatigue."]},
+{id:11,c:"cerveau",n:"L'effet nocebo",
+h:"Lire la notice peut te donner les effets secondaires.",
+d:"Version négative du placebo : l'attente d'un effet néfaste suffit à le provoquer ou à l'aggraver.",
+e:"Dans les essais cliniques, des patients sous placebo rapportent les effets secondaires listés pour le vrai médicament. Pour les statines, des essais ont montré qu'une grande partie des douleurs musculaires rapportées apparaissaient aussi sous placebo.",
+a:"La façon dont on annonce un risque change ce que les gens ressentent. Choisis tes mots, pour toi comme pour les autres.",
+q:["Qu'est-ce qui déclenche l'effet nocebo ?",["Un principe actif toxique","L'attente d'un effet négatif","Le hasard pur"],1,"C'est l'anticipation négative qui produit ou amplifie le symptôme."]},
+{id:12,c:"decision",n:"La procrastination",
+h:"Tu ne procrastines pas par paresse. Tu fuis une émotion.",
+d:"Retarder volontairement une tâche malgré des conséquences négatives prévisibles. La recherche récente (Sirois, Pychyl) la décrit surtout comme un problème de gestion des émotions : ennui, anxiété, peur d'échouer.",
+e:"Tu dois écrire un mail difficile. Tu ranges ton bureau à la place. Le soulagement est immédiat. Et ce soulagement renforce le réflexe d'évitement pour la prochaine fois.",
+a:"Réduis la première étape jusqu'à ce qu'elle soit ridicule : « ouvrir le doc et écrire une phrase ». Le démarrage est la partie la plus coûteuse.",
+q:["Selon la recherche actuelle, la procrastination est surtout un problème de...",["Gestion du temps","Gestion des émotions","Paresse"],1,"On évite l'inconfort que la tâche provoque, pas la tâche elle-même."]},
+{id:13,c:"decision",n:"L'actualisation hyperbolique",
+h:"Ton cerveau surpaie le présent.",
+d:"On dévalue très fort une récompense future quand elle est proche, puis plus lentement. Résultat : nos préférences s'inversent quand l'échéance approche.",
+e:"100 € aujourd'hui ou 110 € demain ? Beaucoup prennent 100 €. 100 € dans 30 jours ou 110 € dans 31 jours ? La plupart attendent. Même écart d'un jour, choix inverse.",
+a:"Décide à l'avance, quand le présent ne te tente pas encore. Épargne automatique, sac de sport prêt la veille.",
+q:["Pourquoi tes bonnes résolutions de la veille cèdent le matin ?",["La récompense immédiate domine quand elle est proche","Tu manques d'informations","Le sommeil efface ta décision"],0,"Vu de loin, tu préfères le gros gain futur. Vu de près, le présent gagne."]},
+{id:14,c:"decision",n:"La gratification différée",
+h:"Un marshmallow maintenant, ou deux plus tard ?",
+d:"Capacité à renoncer à une récompense immédiate pour une plus grande, plus tard. Rendue célèbre par le « test du marshmallow » de Walter Mischel à Stanford.",
+e:"Les premiers suivis liaient la capacité d'attendre à de meilleurs résultats plus tard. Une réplication plus large (Watts et al., 2018) a trouvé un lien bien plus faible une fois le milieu social pris en compte. La confiance compte aussi : un enfant qui doute de la promesse a raison de manger tout de suite.",
+a:"Ne compte pas sur ta volonté. Chez Mischel, les enfants qui tenaient détournaient leur attention. Cache la tentation, change d'environnement.",
+q:["Quelle stratégie aidait le plus les enfants à attendre ?",["Fixer le marshmallow","Détourner leur attention","Le sentir"],1,"Se distraire marchait mieux que la volonté brute."]},
+{id:15,c:"decision",n:"La fatigue décisionnelle",
+h:"Chaque choix aurait un coût. La science est moins sûre qu'on le dit.",
+d:"Idée que la qualité des décisions baisse après une longue série de choix. Elle repose sur la théorie de « l'épuisement de l'ego » (Baumeister), dont de grandes réplications n'ont pas retrouvé l'effet.",
+e:"Une étude célèbre (2011) montrait des juges israéliens accordant moins de libérations conditionnelles juste avant leurs pauses repas. Elle a été critiquée : l'ordre des dossiers n'était pas aléatoire.",
+a:"Ce qui reste utile : moins de choix inutiles, plus d'attention disponible. Prends les décisions importantes reposé, automatise les petites.",
+q:["Quel est le statut scientifique de « l'épuisement de l'ego » ?",["Prouvé et solide","Remis en question par des réplications","Jamais étudié"],1,"De grandes réplications multi-labos n'ont pas retrouvé l'effet. Garde du recul."]},
+{id:16,c:"memoire",n:"La charge cognitive",
+h:"Trop d'infos d'un coup, et rien ne passe.",
+d:"Théorie de John Sweller (1988). Apprendre consomme une ressource limitée. Une partie de la charge vient de la difficulté du sujet, une autre d'une mauvaise présentation. Celle-là est du gaspillage.",
+e:"Un schéma avec sa légende dans un coin force ton œil à faire des allers-retours. Mettre le texte directement sur le schéma réduit la charge inutile.",
+a:"Une idée par slide. Un sujet à la fois. Coupe les notifications quand tu apprends.",
+q:["Quelle charge faut-il éliminer en priorité ?",["Celle liée au sujet","Celle due à une mauvaise présentation","Toute charge"],1,"La charge due à la forme n'apporte rien au fond."]},
+{id:17,c:"memoire",n:"La mémoire de travail",
+h:"Tu jongles avec environ 4 choses à la fois. Pas 7.",
+d:"Système qui garde et manipule l'info quelques secondes : calcul mental, suivre une phrase. Le célèbre « 7 ± 2 » de Miller (1956) a été revu à la baisse : Nelson Cowan propose environ 4 éléments.",
+e:"Tu retiens mieux 06 12 45 78 90 que 0612457890. Regrouper en paquets (le chunking) fait tenir plus d'info dans les mêmes cases.",
+a:"Sors les infos de ta tête : liste, carnet, tableau. Ta mémoire de travail sert à penser, pas à stocker.",
+q:["Comment faire tenir plus d'infos en mémoire de travail ?",["Les répéter plus vite","Les regrouper en paquets","Fermer les yeux"],1,"Le chunking fusionne plusieurs éléments en une seule unité."]},
+{id:18,c:"memoire",n:"La mémoire reconstructive",
+h:"Se souvenir, ce n'est pas rejouer une vidéo. C'est reconstruire.",
+d:"Chaque rappel reconstruit le souvenir à partir de fragments, d'attentes et de connaissances générales. Idée posée par Frederic Bartlett en 1932.",
+e:"Bartlett fait lire une légende amérindienne, « La guerre des fantômes », à des Britanniques. Au fil des rappels, l'histoire raccourcit. Les détails étranges sont remplacés par des éléments familiers à leur culture.",
+a:"Ta certitude ne prouve pas l'exactitude. Pour ce qui compte, écris sur le moment.",
+q:["Que devenaient les détails inhabituels de l'histoire ?",["Ils étaient mieux retenus","Ils étaient remplacés par du familier","Ils restaient intacts"],1,"Le cerveau comble avec ce qu'il connaît : le souvenir se normalise."]},
+{id:19,c:"memoire",n:"Les faux souvenirs",
+h:"Tu peux te souvenir clairement d'un événement qui n'a jamais eu lieu.",
+d:"Souvenirs déformés ou inventés, vécus comme réels. Elizabeth Loftus a montré qu'on peut en créer par simple suggestion.",
+e:"Loftus et Palmer (1974) : après une vidéo d'accident, on demande la vitesse des voitures quand elles se sont « fracassées » ou « touchées ». Avec « fracassées », les vitesses estimées sont plus hautes. Une semaine après, plus de gens se rappellent du verre brisé. Il n'y en avait pas.",
+a:"Un seul mot dans une question peut modifier un souvenir. Pose des questions ouvertes quand tu recueilles un témoignage ou un retour client.",
+q:["Qu'a changé le mot « fracassées » ?",["Rien","Les vitesses estimées et de faux souvenirs de verre brisé","La couleur des voitures"],1,"Le vocabulaire de la question a réécrit le souvenir."]},
+{id:20,c:"memoire",n:"La courbe de l'oubli",
+h:"Sans révision, ce que tu apprends s'efface vite. Très vite.",
+d:"Hermann Ebbinghaus (1885) apprend des syllabes sans sens et mesure ce qu'il en garde. L'oubli est très rapide juste après l'apprentissage, puis ralentit.",
+e:"L'essentiel de la perte arrive dans les premières heures et les premiers jours. Ce que tu as entendu lundi en conférence est flou jeudi si tu n'y es pas revenu.",
+a:"Une révision rapide le jour même ou le lendemain vaut plus qu'une longue relecture une semaine après.",
+q:["Quand l'oubli est-il le plus rapide ?",["Juste après l'apprentissage","Après un mois","Il est constant"],0,"La courbe chute fort au début, puis s'aplatit."]},
+{id:21,c:"memoire",n:"La répétition espacée",
+h:"Réviser moins, mais au bon moment.",
+d:"Espacer les révisions plutôt que tout concentrer. Chaque révision juste avant l'oubli renforce la trace et allonge le délai avant la suivante. C'est l'un des effets les plus solides de la recherche sur l'apprentissage.",
+e:"Système de Leitner : des fiches dans des boîtes. Bonne réponse, la fiche passe à la boîte suivante, révisée moins souvent. Erreur, retour à la boîte 1. Anki automatise ce principe. Cette app aussi : un quiz raté revient vite.",
+a:"Un rythme simple pour un sujet à retenir : J+1, J+3, J+7, J+21. Bien plus efficace qu'un bachotage la veille.",
+q:["Que fait-on d'une fiche ratée chez Leitner ?",["On la jette","On la remet dans la première boîte","On la laisse dans sa boîte"],1,"L'erreur ramène la fiche au rythme de révision le plus serré."]},
+{id:22,c:"memoire",n:"Le rappel actif",
+h:"Relire donne l'impression d'apprendre. Se tester apprend vraiment.",
+d:"Aller chercher une info dans ta mémoire, sans la regarder, la renforce bien plus que la relecture. On parle aussi d'effet de test.",
+e:"Roediger et Karpicke (2006) : des étudiants qui se testent sur un texte retiennent nettement mieux une semaine plus tard que ceux qui le relisent. Pourtant, ils se sentaient moins sûrs d'eux.",
+a:"Ferme le livre. Écris tout ce dont tu te souviens. Puis compare. C'est exactement le rôle des quiz ici.",
+q:["Qui retenait le mieux une semaine après ?",["Ceux qui relisaient","Ceux qui se testaient","Aucune différence"],1,"Se tester bat la relecture à long terme, même si c'est moins confortable."]},
+{id:23,c:"comportement",n:"Le conditionnement classique",
+h:"Ton téléphone vibre et tu ressens déjà quelque chose. Merci Pavlov.",
+d:"Apprentissage par association : un signal neutre, associé de façon répétée à quelque chose qui déclenche une réaction, finit par déclencher la réaction seul. Décrit par Ivan Pavlov.",
+e:"Pavlov étudiait la digestion. Ses chiens salivaient avant même la nourriture, à l'arrivée de l'assistant. En associant un signal sonore au repas, le signal seul a fini par déclencher la salivation.",
+a:"Associe un signal à ton travail concentré : même musique, même lieu, même boisson. Avec le temps, le signal t'aide à entrer dans l'état.",
+q:["Chez le chien de Pavlov, qu'est-ce qui devient le stimulus conditionné ?",["La nourriture","Le signal sonore","La salive"],1,"Le signal, neutre au départ, déclenche la réaction après association."]},
+{id:24,c:"comportement",n:"Le conditionnement opérant",
+h:"Pourquoi tu reviens sans cesse sur les réseaux ? La récompense imprévisible.",
+d:"Un comportement suivi d'une conséquence agréable devient plus fréquent. Suivi d'une conséquence désagréable, moins fréquent. Étudié par B. F. Skinner. Les récompenses imprévisibles créent les comportements les plus tenaces.",
+e:"Machine à sous, notifications, fil infini : parfois un contenu génial, souvent rien. C'est un renforcement à ratio variable, le schéma le plus résistant à l'extinction.",
+a:"Rends la récompense prévisible : regarde tes messages à heures fixes, pas à chaque vibration.",
+q:["Quel type de récompense crée l'habitude la plus tenace ?",["Fixe et prévisible","Variable et imprévisible","Aucune récompense"],1,"L'imprévisibilité entretient le comportement longtemps, même sans gain."]},
+{id:25,c:"social",n:"La théorie de l'attachement",
+h:"Tes premiers liens dessinent ta façon de faire confiance.",
+d:"Théorie de John Bowlby : l'enfant a besoin d'une figure fiable pour explorer le monde en sécurité. Mary Ainsworth a décrit des styles : sécure, anxieux, évitant. Un style désorganisé a été ajouté ensuite.",
+e:"La « situation étrange » d'Ainsworth : on observe un enfant quand sa mère sort puis revient. Le sécure proteste puis se calme vite à son retour. L'évitant semble indifférent. L'anxieux reste difficile à consoler.",
+a:"Un style n'est pas une fatalité. Des relations stables à l'âge adulte peuvent le faire évoluer.",
+q:["Que fait un enfant sécure au retour de sa mère ?",["Il l'ignore","Il se laisse consoler puis repart explorer","Il reste inconsolable"],1,"La base sécure permet de se rassurer vite puis de repartir explorer."]},
+{id:26,c:"comportement",n:"L'impuissance apprise",
+h:"Après trop d'échecs incontrôlables, on arrête d'essayer. Même porte ouverte.",
+d:"Découverte de Seligman et Maier (1967) : des chiens soumis à des chocs inévitables cessaient ensuite d'essayer de fuir, même quand la fuite devenait possible. Le concept a été relié à la dépression.",
+e:"Retournement en 2016 : Maier et Seligman relisent leurs résultats à la lumière des neurosciences. La passivité serait la réponse par défaut. Ce qui s'apprend, c'est le contrôle : l'expérience que tes actions ont un effet.",
+a:"Accumule des preuves de contrôle : petites victoires, objectifs atteignables. Elles reconstruisent le sentiment que tes actions comptent.",
+q:["Selon la relecture de 2016, qu'est-ce qui s'apprend vraiment ?",["L'impuissance","Le contrôle","La peur"],1,"La passivité serait le défaut. On apprend le contrôle."]},
+{id:27,c:"social",n:"La prophétie autoréalisatrice",
+h:"Croire qu'une chose va arriver peut suffire à la faire arriver.",
+d:"Concept du sociologue Robert Merton (1948) : une croyance, fausse au départ, déclenche des comportements qui la rendent vraie.",
+e:"L'exemple de Merton : une banque solide. Une rumeur dit qu'elle va faire faillite. Tout le monde retire son argent. Elle fait faillite. À l'école, l'effet Pygmalion (Rosenthal, 1968) suggère que les attentes des profs influencent les élèves, avec des effets réels mais plus modestes que la légende.",
+a:"Tes attentes sur ton équipe ou ton client changent ta façon de leur parler. Donc leur réponse.",
+q:["Chez Merton, qu'est-ce qui fait tomber la banque ?",["Sa mauvaise gestion","La rumeur qui pousse chacun à retirer son argent","Une crise mondiale"],1,"La croyance fausse crée le comportement qui la rend vraie."]},
+{id:28,c:"social",n:"La comparaison sociale",
+h:"Tu ne te juges jamais seul. Tu te juges par rapport aux autres.",
+d:"Théorie de Leon Festinger (1954) : faute de repère objectif, on évalue nos capacités en nous comparant. Vers le haut, ça motive ou ça déprime. Vers le bas, ça rassure.",
+e:"Les réseaux te montrent les meilleurs moments des autres. Tu compares tes coulisses à leur vitrine. Ajoute le biais du survivant, et tu obtiens une machine à se sentir en retard.",
+a:"Compare-toi à toi il y a six mois. C'est la seule comparaison avec des données complètes.",
+q:["Pourquoi la comparaison sur les réseaux est-elle biaisée ?",["Les gens montrent surtout leurs meilleurs moments","Les écrans déforment les couleurs","Elle ne l'est pas"],0,"Tu compares ta réalité entière à une sélection."]},
+{id:29,c:"social",n:"L'effet spectateur",
+h:"Plus il y a de témoins, moins chacun se sent responsable.",
+d:"Darley et Latané (1968) : en présence d'autres personnes, chacun est moins enclin à aider. La responsabilité se dilue.",
+e:"En labo, une personne seule qui entend quelqu'un faire une crise aide plus souvent et plus vite que si elle croit que d'autres entendent aussi. Nuance : une étude de 2019 sur des vidéos de surveillance réelles a trouvé une intervention dans la grande majorité des conflits publics.",
+a:"Si tu as besoin d'aide, désigne une personne : « Vous, en veste bleue, appelez le 15. » Tu casses la dilution.",
+q:["Comment contrer l'effet spectateur en urgence ?",["Crier plus fort","Désigner une personne précise","Attendre"],1,"Une demande nominative recrée la responsabilité individuelle."]},
+{id:30,c:"social",n:"Le conformisme",
+h:"Tu dirais qu'une ligne est plus longue alors que tu vois que non ?",
+d:"Tendance à aligner ses opinions ou ses actes sur ceux du groupe. Étudié par Solomon Asch dans les années 1950.",
+e:"Asch montre des lignes à comparer, réponse évidente. Des complices donnent tous la même mauvaise réponse. Environ un tiers des réponses suivent le groupe, et une majorité cède au moins une fois. Un seul allié qui dit vrai fait chuter le conformisme.",
+a:"En réunion, fais écrire les avis avant de les partager. Et si tu n'es pas d'accord, parle : tu es peut-être l'allié qui libère les autres.",
+q:["Qu'est-ce qui réduit le plus le conformisme chez Asch ?",["Un groupe plus grand","Un seul allié qui donne la bonne réponse","Des lignes plus longues"],1,"Un seul dissident brise l'unanimité."]},
+{id:31,c:"social",n:"L'obéissance à l'autorité",
+h:"Des gens ordinaires ont accepté d'envoyer des chocs dangereux. Parce qu'on leur a dit de continuer.",
+d:"Stanley Milgram (1963) étudie jusqu'où on obéit à une autorité contre sa conscience.",
+e:"Le participant doit punir un « élève », en fait un acteur, par des chocs croissants. Malgré les cris, environ 65 % vont jusqu'à 450 volts dans la version de base. Les chocs étaient faux. Le taux varie beaucoup selon les variantes, et la méthode est critiquée depuis.",
+a:"Quand une instruction te gêne, demande qui en porte la responsabilité. Se sentir simple exécutant est le moteur de l'obéissance.",
+q:["Dans la version de base, quelle part est allée jusqu'à 450 V ?",["Environ 5 %","Environ 65 %","Presque 100 %"],1,"Environ deux tiers, bien plus que ce que prédisaient les psychiatres interrogés par Milgram."]},
+{id:32,c:"decision",n:"La théorie de l'autodétermination",
+h:"Trois besoins pour être motivé de l'intérieur : autonomie, compétence, lien.",
+d:"Théorie d'Edward Deci et Richard Ryan. La motivation durable vient de l'intérieur et se nourrit de trois besoins : choisir (autonomie), progresser (compétence), être relié aux autres (appartenance).",
+e:"Une récompense externe peut réduire l'intérêt pour une activité déjà plaisante. Chez Deci (1971), des participants payés pour résoudre des puzzles y jouaient moins ensuite sur leur temps libre.",
+a:"Pour motiver une équipe : du choix sur le comment, des retours sur les progrès, du lien. Pas seulement une prime.",
+q:["Lequel n'est PAS un des trois besoins ?",["Autonomie","Argent","Compétence"],1,"Les trois besoins : autonomie, compétence, appartenance."]},
+{id:33,c:"decision",n:"Le flow",
+h:"Cet état où tu oublies le temps. Il a des conditions précises.",
+d:"Concept de Mihaly Csikszentmihalyi : absorption totale, perte de la notion du temps, plaisir de l'activité en soi. Il apparaît quand le défi est à la hauteur de tes compétences.",
+e:"Trop facile : ennui. Trop dur : anxiété. Le flow vit entre les deux, avec un objectif clair et un retour immédiat. C'est pour ça que les jeux vidéo le déclenchent si bien.",
+a:"Pour entrer en flow : un objectif net, zéro interruption, une difficulté juste au-dessus de ton confort.",
+q:["Que se passe-t-il quand le défi dépasse trop tes compétences ?",["Le flow","L'anxiété","L'ennui"],1,"Défi trop haut, anxiété. Trop bas, ennui."]},
+{id:34,c:"cerveau",n:"Les rythmes circadiens",
+h:"Ton corps a une horloge d'environ 24 h. La lumière la règle.",
+d:"Cycles d'environ 24 heures qui pilotent sommeil, température et hormones. L'horloge centrale est dans l'hypothalamus, le noyau suprachiasmatique. Elle se recale chaque jour, surtout grâce à la lumière.",
+e:"La mélatonine monte le soir quand la lumière baisse. Une lumière vive le soir retarde ce signal. Le jet lag, c'est ton horloge interne décalée par rapport à l'heure locale.",
+a:"Lumière du jour le matin, lumière douce le soir. C'est le réglage le plus simple de ton horloge.",
+q:["Quel est le principal synchroniseur de l'horloge interne ?",["La lumière","Le café","Le bruit"],0,"La lumière, captée par la rétine, recale l'horloge chaque jour."]},
+{id:35,c:"cerveau",n:"Le sommeil paradoxal",
+h:"Ton cerveau est presque aussi actif qu'éveillé. Ton corps, lui, est paralysé.",
+d:"Phase du sommeil où l'activité cérébrale ressemble à l'éveil, avec mouvements rapides des yeux et rêves vifs, alors que les muscles sont relâchés. Le nom « paradoxal » vient du neurobiologiste français Michel Jouvet.",
+e:"La nuit enchaîne des cycles d'environ 90 minutes. Le sommeil paradoxal s'allonge en fin de nuit : se lever très tôt rogne surtout cette phase. La paralysie musculaire t'empêche de mimer tes rêves.",
+a:"Le sommeil aide à consolider ce que tu apprends. Réviser puis dormir vaut mieux que réviser toute la nuit.",
+q:["Pourquoi ne bouges-tu pas pendant tes rêves ?",["Le cerveau est éteint","Les muscles sont paralysés","Tu es trop fatigué"],1,"Une paralysie musculaire (l'atonie) protège pendant le sommeil paradoxal."]},
+{id:36,c:"cerveau",n:"Le système nerveux autonome",
+h:"Accélérateur et frein : ton corps a les deux, sans que tu y penses.",
+d:"Il gère les fonctions involontaires : cœur, respiration, digestion. Le sympathique prépare à l'action, lutte ou fuite. Le parasympathique favorise repos et digestion.",
+e:"Avant une présentation : cœur rapide, mains moites, bouche sèche. C'est le sympathique. Après, le calme et l'appétit reviennent : le parasympathique reprend la main.",
+a:"La respiration est ta porte d'entrée volontaire. Allonger l'expiration aide à activer le frein.",
+q:["Quelle branche déclenche la réponse « lutte ou fuite » ?",["Parasympathique","Sympathique","Somatique"],1,"Le sympathique mobilise l'énergie pour agir."]},
+{id:37,c:"cerveau",n:"La dopamine",
+h:"La dopamine n'est pas la molécule du plaisir. C'est celle de l'envie.",
+d:"Neurotransmetteur impliqué dans la motivation, l'apprentissage par récompense et le mouvement. Elle signale surtout une récompense meilleure que prévu, et pousse à chercher.",
+e:"Wolfram Schultz a montré chez le singe que les neurones à dopamine s'activent à une récompense inattendue. Quand elle devient prévisible, ils réagissent au signal qui l'annonce. Si la récompense attendue ne vient pas, leur activité chute.",
+a:"C'est l'anticipation qui t'accroche, pas le contenu. Remarque l'envie de scroller : c'est la promesse, pas le plaisir.",
+q:["Quand les neurones à dopamine réagissent-ils le plus ?",["À une récompense meilleure que prévu","À une récompense parfaitement attendue","Jamais aux récompenses"],0,"Ils codent l'écart entre ce qui était attendu et ce qui arrive."]},
+{id:38,c:"conscience",n:"L'attention sélective",
+h:"Dans une soirée bruyante, tu entends quand même ton prénom.",
+d:"Capacité à se concentrer sur une source d'info en filtrant les autres. Colin Cherry (1953) l'étudie avec deux messages différents, un dans chaque oreille.",
+e:"Les participants suivent un message et ne savent presque rien de l'autre, pas même si la langue a changé. Mais une info importante pour toi, comme ton prénom, peut franchir le filtre. C'est l'effet cocktail party.",
+a:"Ton attention est un projecteur, pas une lampe d'ambiance. Choisis ce qu'il éclaire avant qu'une notif ne le fasse pour toi.",
+q:["Qu'est-ce que l'effet cocktail party ?",["Repérer son prénom malgré le bruit ambiant","Parler plus fort en soirée","Oublier les prénoms"],0,"Certaines infos importantes pour toi passent le filtre attentionnel."]},
+{id:39,c:"conscience",n:"La cécité attentionnelle",
+h:"Un gorille traverse l'écran. La moitié des gens ne le voient pas.",
+d:"Ne pas percevoir un élément pourtant bien visible, parce que l'attention est occupée ailleurs.",
+e:"Simons et Chabris (1999) : compte les passes de l'équipe en blanc. Pendant la vidéo, une personne déguisée en gorille traverse la scène. Environ la moitié des participants ne la remarquent pas.",
+a:"Être concentré, c'est aussi être aveugle au reste. Au volant, une conversation téléphonique, même mains libres, prend une part de ton attention.",
+q:["Pourquoi tant de gens ratent le gorille ?",["Il est trop petit","Leur attention est prise par le comptage","La vidéo est floue"],1,"L'attention focalisée sur une tâche filtre le reste, même l'évident."]},
+{id:40,c:"conscience",n:"Le problème de la conscience",
+h:"Pourquoi ça fait quelque chose d'être toi ?",
+d:"Le « problème difficile » (David Chalmers, 1995) : expliquer pourquoi des processus physiques dans le cerveau s'accompagnent d'une expérience vécue. Les problèmes « faciles » (attention, mémoire, comportement) ne sont difficiles que techniquement.",
+e:"On peut décrire tout ce que fait ton cerveau quand tu vois du rouge : longueurs d'onde, neurones, réactions. Mais pourquoi ça s'accompagne d'une sensation de rouge ? Aucune théorie ne fait consensus aujourd'hui.",
+a:"Question ouverte du moment : une IA qui parle comme un humain vit-elle quelque chose ? Personne ne sait le tester de façon fiable.",
+q:["Que cherche à expliquer le « problème difficile » ?",["Comment on mémorise","Pourquoi il existe une expérience vécue","Comment les neurones communiquent"],1,"Il porte sur le ressenti subjectif, pas sur les mécanismes."]}
+];
+const TY=[{k:"d",l:"Le concept"},{k:"e",l:"L'expérience"},{k:"a",l:"Utilise-le"},{k:"q",l:"Quiz"}];
+const IC={
+heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+save:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>'};
+const byId=id=>T.find(t=>t.id===id);
+const $=s=>document.querySelector(s);
+let S={prog:{},likes:{},saves:{},quiz:{},review:[],seen:0,tick:0,days:[],dayKey:"",dayN:0};
+try{const r=localStorage.getItem("snack_v1");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const save=()=>{try{localStorage.setItem("snack_v1",JSON.stringify(S))}catch(e){}};
+const fmt=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function streak(){const d=new Date();let n=0;if(!S.days.includes(fmt(d)))d.setDate(d.getDate()-1);while(S.days.includes(fmt(d))){n++;d.setDate(d.getDate()-1)}return n}
+function markDay(){const k=fmt(new Date());if(!S.days.includes(k)){S.days.push(k);if(S.days.length>400)S.days.shift()}if(S.dayKey===k)S.dayN++;else{S.dayKey=k;S.dayN=1}}
+function updSt(){const k=fmt(new Date());$("#st").textContent="Série "+streak()+" j · "+(S.dayKey===k?S.dayN:0)+" aujourd'hui"}
+
+const feed=$("#feed");
+let items=[],filter="all",qp={},recent=[],sess=0;
+const io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting)onView(+e.target.dataset.i)},{root:feed,threshold:.6});
+
+function pick(){
+  sess++;
+  if(sess>1&&sess%15===0)return{kind:"pause"};
+  S.tick++;
+  const p=T.filter(t=>filter==="all"||t.c===filter),ids=new Set(p.map(t=>t.id));
+  const ri=S.review.findIndex(r=>r.due<=S.tick&&ids.has(r.id)&&!recent.includes(r.id));
+  let t,k,rev=false;
+  if(ri>=0){t=byId(S.review.splice(ri,1)[0].id);k="q";rev=true}
+  else{
+    let c=p.filter(x=>(qp[x.id]??(S.prog[x.id]||0))<4&&!recent.includes(x.id));
+    if(!c.length)c=p.filter(x=>!recent.includes(x.id));
+    if(!c.length)c=p;
+    t=c[Math.floor(Math.random()*c.length)];
+    const s=qp[t.id]??(S.prog[t.id]||0);
+    if(s<4){k=TY[s].k;qp[t.id]=s+1}else k=TY[Math.floor(Math.random()*4)].k;
+  }
+  recent.push(t.id);while(recent.length>Math.min(3,Math.max(0,(filter==="all"?40:T.filter(x=>x.c===filter).length)-1)))recent.shift();
+  return{kind:"card",t,k,rev};
+}
+function cardHTML(it,i){
+  if(it.kind==="welcome")return`<section class="card" data-i="${i}" style="--c:#16161a"><span class="pill">Bienvenue</span><p class="hook">40 sujets. 160 snacks. Zéro contenu vide.</p><p class="txt lg">Chaque sujet se découvre en 4 cartes : le concept, l'expérience, comment t'en servir, un quiz.</p><p class="txt">Double-tape pour aimer. Un quiz raté revient quelques cartes plus loin : c'est de la répétition espacée.</p><div class="hint">Glisse vers le haut</div></section>`;
+  if(it.kind==="pause")return`<section class="card pause" data-i="${i}" style="--c:#16161a"><span class="pill">Pause · rappel actif</span><p class="hook">Stop. Sans remonter, cite 2 idées que tu viens d'apprendre.</p><p class="txt lg">Aller les chercher dans ta tête est la meilleure façon de les garder.</p><button class="cta" data-a="reveal">Voir ce que j'ai lu</button><div class="recap"></div><p class="txt" style="opacity:.75">Tu peux aussi fermer l'app. C'est une victoire.</p></section>`;
+  const t=it.t,c=CATS[t.c],si=TY.findIndex(x=>x.k===it.k),key=t.id+"-"+it.k;
+  let m="";
+  if(it.k==="d")m=`<p class="hook">${t.h}</p><p class="txt">${t.d}</p>`;
+  else if(it.k==="e")m=`<p class="txt lg">${t.e}</p>`;
+  else if(it.k==="a")m=`<p class="txt lg">${t.a}</p>`;
+  else m=`<p class="hook sm">${t.q[0]}</p><div class="opts">${t.q[1].map((o,j)=>`<button class="opt" data-j="${j}">${o}</button>`).join("")}</div><p class="expl"></p>`;
+  return`<section class="card" data-i="${i}" style="--c:${c.c}">
+  <span class="pill">${TY[si].l} · ${it.rev?"révision":(si+1)+"/4"}</span>
+  <h2 class="ttl"><b>#${t.id}</b> ${t.n}</h2>${m}
+  <div class="foot">${c.n}</div>
+  <div class="rail">
+   <button class="rb like ${S.likes[key]?"on":""}" data-a="like" aria-label="Aimer">${IC.heart}</button>
+   <button class="rb save ${S.saves[key]?"on":""}" data-a="save" aria-label="Enregistrer">${IC.save}</button>
+   <button class="rb" data-a="more" aria-label="Voir le thème">${IC.book}<span>Thème</span></button>
+  </div><div class="burst">${IC.heart}</div></section>`;
+}
+function append(n){
+  const f=document.createDocumentFragment();
+  for(let j=0;j<n;j++){const it=pick(),i=items.length;items.push(it);const w=document.createElement("div");w.innerHTML=cardHTML(it,i);const el=w.firstElementChild;f.appendChild(el);io.observe(el)}
+  feed.appendChild(f);
+}
+function rebuild(){
+  items=[];qp={};recent=[];sess=0;feed.innerHTML="";
+  if(S.seen===0&&filter==="all"){items.push({kind:"welcome"});const w=document.createElement("div");w.innerHTML=cardHTML(items[0],0);feed.appendChild(w.firstElementChild)}
+  append(10);feed.scrollTop=0;
+}
+function onView(i){
+  const it=items[i];if(!it||it.viewed)return;it.viewed=true;
+  if(it.kind==="card"){S.seen++;if(!it.rev){const s=TY.findIndex(x=>x.k===it.k)+1;S.prog[it.t.id]=Math.max(S.prog[it.t.id]||0,s)}markDay();save();updSt()}
+  if(i>=items.length-4)append(8);
+}
+function toggle(sec,kind,force){
+  const it=items[+sec.dataset.i];if(!it||!it.t)return;
+  const key=it.t.id+"-"+it.k,M=kind==="like"?S.likes:S.saves,on=force?true:!M[key];
+  if(on)M[key]=Date.now();else delete M[key];
+  sec.querySelector(".rb."+kind).classList.toggle("on",on);save();
+}
+function answer(btn){
+  const sec=btn.closest(".card"),it=items[+sec.dataset.i];if(it.done)return;it.done=true;
+  const t=it.t,j=+btn.dataset.j,ok=j===t.q[2];
+  sec.querySelectorAll(".opt").forEach((b,x)=>{b.disabled=true;if(x===t.q[2])b.classList.add("good");else if(x===j)b.classList.add("bad")});
+  sec.querySelector(".expl").innerHTML=`<b>${ok?"Exact.":"Raté."}</b> ${t.q[3]}${ok?"":" Ce quiz reviendra dans quelques cartes."}`;
+  const q=S.quiz[t.id]||{ok:0,ko:0,lvl:0};
+  S.review=S.review.filter(r=>r.id!==t.id);
+  if(ok){q.ok++;q.lvl++;const iv=[0,25,60,150][q.lvl];if(iv)S.review.push({id:t.id,due:S.tick+iv})}
+  else{q.ko++;q.lvl=0;S.review.push({id:t.id,due:S.tick+6})}
+  S.quiz[t.id]=q;save();
+}
+let lastT=0,lastEl=null;
+feed.addEventListener("click",e=>{
+  const b=e.target.closest("button"),sec=e.target.closest(".card");if(!sec)return;
+  if(b){
+    if(b.classList.contains("opt"))return answer(b);
+    const a=b.dataset.a;
+    if(a==="like"||a==="save")return toggle(sec,a);
+    if(a==="more")return openTheme(items[+sec.dataset.i].t.id);
+    if(a==="reveal"){const i=+sec.dataset.i,names=[...new Set(items.slice(0,i).filter(x=>x.viewed&&x.t).map(x=>x.t.n))].slice(-14);sec.querySelector(".recap").innerHTML=names.map(n=>`<span>${n}</span>`).join("")||"<span>Rien encore</span>";b.remove()}
+    return;
+  }
+  const it=items[+sec.dataset.i];if(!it||!it.t)return;
+  const now=Date.now();
+  if(now-lastT<320&&lastEl===sec){toggle(sec,"like",true);const bu=sec.querySelector(".burst");bu.classList.remove("go");void bu.offsetWidth;bu.classList.add("go");lastT=0}
+  else{lastT=now;lastEl=sec}
+});
+$("#chips").innerHTML=`<button class="chip on" data-f="all">Tout</button>`+Object.entries(CATS).map(([k,c])=>`<button class="chip" data-f="${k}">${c.n}</button>`).join("");
+$("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;filter=b.dataset.f;document.querySelectorAll(".chip").forEach(x=>x.classList.toggle("on",x===b));rebuild()});
+
+function openTheme(id){
+  const t=byId(id),c=CATS[t.c];
+  $("#pn").innerHTML=`<div class="sh-h" style="--c:${c.c}"><button class="x" data-close="1" aria-label="Fermer">×</button><small>#${t.id} · ${c.n}</small><h2>${t.n}</h2><p>${t.h}</p></div>
+  <div class="sec"><h3>Le concept</h3><p>${t.d}</p></div>
+  <div class="sec"><h3>L'expérience</h3><p>${t.e}</p></div>
+  <div class="sec"><h3>Utilise-le</h3><p>${t.a}</p></div>
+  <div class="sec"><h3>Quiz</h3><p>${t.q[0]}</p><details><summary>Voir la réponse</summary><p><b>${t.q[1][t.q[2]]}.</b> ${t.q[3]}</p></details></div>`;
+  $("#sheet").classList.add("on");
+}
+$("#sheet").addEventListener("click",e=>{if(e.target.closest("[data-close]"))$("#sheet").classList.remove("on")});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#sheet").classList.remove("on")});
+const dots=id=>`<span class="dots">${[0,1,2,3].map(x=>`<i class="${(S.prog[id]||0)>x?"f":""}"></i>`).join("")}</span>`;
+function renderThemes(){
+  const done=T.filter(t=>(S.prog[t.id]||0)>=4).length;
+  $("#p-themes").innerHTML=`<h1>Les 40 sujets</h1><p class="sub">${done}/40 terminés. Touche un sujet pour le lire en entier.</p>`+
+  Object.entries(CATS).map(([k,c])=>`<div class="grp" style="--c:${c.c}"><i></i>${c.n}</div>`+T.filter(t=>t.c===k).map(t=>`<button class="row" data-id="${t.id}" style="--c:${c.c}"><span class="n">${t.id}</span><span class="nm">${t.n}</span>${dots(t.id)}</button>`).join("")).join("");
+}
+function renderSaved(){
+  const ks=Object.keys(S.saves).sort((a,b)=>S.saves[b]-S.saves[a]);
+  $("#p-saved").innerHTML=`<h1>Enregistrés</h1><p class="sub">Tes cartes à relire.</p>`+(ks.length?ks.map(k=>{const[id,ty]=k.split("-"),t=byId(+id),c=CATS[t.c],txt=ty==="q"?t.q[0]:t[ty];return`<button class="row" data-id="${t.id}" style="--c:${c.c}"><span class="n">${t.id}</span><span class="nm">${t.n} · ${TY.find(x=>x.k===ty).l}<span class="sn">${txt}</span></span></button>`}).join(""):`<p class="empty">Rien pour l'instant. Touche le marque-page sur une carte pour la garder ici.</p>`);
+}
+function renderMe(){
+  let ok=0,ko=0;Object.values(S.quiz).forEach(q=>{ok+=q.ok;ko+=q.ko});
+  const done=T.filter(t=>(S.prog[t.id]||0)>=4).length,rate=ok+ko?Math.round(ok/(ok+ko)*100):0;
+  $("#p-me").innerHTML=`<h1>Ta progression</h1><p class="sub">Ce que ton temps de scroll t'a rapporté.</p>
+  <div class="tiles"><div class="tile w"><b>${done}/40</b><span>sujets terminés</span><div class="bar" style="background:rgba(0,0,0,.15)"><i style="width:${done/40*100}%;background:#000"></i></div></div>
+  <div class="tile"><b>${S.seen}</b><span>snacks lus</span></div>
+  <div class="tile"><b>${streak()} j</b><span>série en cours</span></div>
+  <div class="tile"><b>${ok+ko?rate+" %":"0"}</b><span>bonnes réponses (${ok+ko} quiz)</span></div>
+  <div class="tile"><b>${S.review.length}</b><span>quiz programmés en révision</span></div></div>
+  <button class="ghost" id="rst">Réinitialiser ma progression</button>`;
+  $("#rst").onclick=e=>{if(e.target.dataset.c){localStorage.removeItem("snack_v1");location.reload()}else{e.target.dataset.c=1;e.target.textContent="Confirmer : tout effacer"}};
+}
+document.querySelectorAll(".page").forEach(p=>p.addEventListener("click",e=>{const r=e.target.closest(".row");if(r)openTheme(+r.dataset.id)}));
+$("#nav").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.v;
+  document.querySelectorAll("#nav button").forEach(x=>x.classList.toggle("on",x===b));
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
+  if(v==="themes")renderThemes();if(v==="saved")renderSaved();if(v==="me")renderMe();});
+updSt();rebuild();
+}
+</script>
+</body>
+</html>
